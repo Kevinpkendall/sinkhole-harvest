@@ -17,6 +17,8 @@ canvas{display:block;width:100%;height:100%}
 #banner.warn{color:#ff6b5e}#banner.up{color:#ffd23f}
 .pop{position:fixed;color:#fff;font-size:20px;text-shadow:0 2px 4px #000;pointer-events:none;animation:up .7s ease-out forwards}.pop.bad{color:#ff6b5e;font-size:28px}
 @keyframes up{to{transform:translateY(-55px);opacity:0}}
+#pause{display:none;position:fixed;z-index:1;left:50%;top:calc(env(safe-area-inset-top) + 8px);margin:0 0 0 -22px;width:44px;height:44px;padding:0;border-radius:50%;background:#0007;color:#fff;font-size:18px}
+#paused{display:none;position:fixed;inset:0;z-index:2;flex-direction:column;align-items:center;justify-content:center;background:#1a120bd9;color:#fff6dc}
 #joy{display:none;position:fixed;width:100px;height:100px;margin:-50px 0 0 -50px;border-radius:50%;background:#fff3;pointer-events:none}
 #joy i{position:absolute;left:30px;top:30px;width:40px;height:40px;border-radius:50%;background:#fff9}
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 14px 0;display:flex;justify-content:space-between;color:#fff;font-weight:700;text-shadow:0 1px 3px #000;pointer-events:none;font-size:15px;white-space:pre;line-height:1.4}
@@ -27,7 +29,7 @@ h1{font-size:34px;margin:0 0 8px}p{margin:6px 0;white-space:pre-line}
 button{margin-top:12px;font:700 20px system-ui;padding:14px 40px;border:0;border-radius:30px;background:#f2a93b;color:#2b1d12}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="tags"></div><div id="lvl"><p><i></i></p><span></span></div><div id="banner"></div><div id="joy"><i></i></div>
+<button id="pause" aria-label="Pause">II</button><div id="paused"><h1>Paused</h1><button id="resume">Resume</button><button id="quit">Quit to menu</button></div><div id="tags"></div><div id="lvl"><p><i></i></p><span></span></div><div id="banner"></div><div id="joy"><i></i></div>
 <div id="hud"><div><div id="l"></div><div id="pct"></div></div><div id="r"></div></div>
 <div id="menu"><h1>Sinkhole Harvest</h1><p id="msg">Drag anywhere to steer.
 Swallow small things to grow,
@@ -54,19 +56,23 @@ items=items.filter(o=>o.r<30||Math.hypot(o.x-W/2,o.y-W/2)>330);items.sort((a,b)=
 me=hole('You',W/2,W/2,'#f2a93b');holes=[me,hole('Mudge',500,500,'#d6455d'),hole('Pickle',2700,600,'#4aa3df'),hole('Biscuit',600,2600,'#a46ad1'),hole('Turnip',2650,2600,'#3fb59a')];if(easy)holes.length=3;time=map=='farm'?120:150;dir={x:0,y:0};drag=null;build()}
 // size comes only from score, so equal points always means equal size
 function setSize(h){h.r=Math.sqrt(484+h.score*(map=='city'?4.4:map=='volcano'?5:map=='savannah'?4.6:2.8))}
-function grow(h,r){h.score+=Math.round(r*r/20*(h==me?1:easy?.5:.85));setSize(h)}
+function grow(h,r){h.score+=Math.round(r*r/20*(h==me?1:easy?.5:.8));setSize(h)}
 function step(dt){
  const was=time;time-=dt;for(const s of[30,10])if(was>s&&time<=s)say(s+'s left','warn');if(time<=5&&time>0&&Math.ceil(time)!=Math.ceil(was))say(String(Math.ceil(time)),'warn',900);if(time<=0){time=0;end()}
  for(const h of holes){
   let dx=dir.x,dy=dir.y;
-  if(h!=me){h.think-=dt;if(h.think<=0){h.think=rnd(.2,.45);let threat=null,prey=null,td=h.r+320,pd=650;
+  if(h!=me){h.think-=dt;if(h.think<=0){h.think=rnd(.6,1.1);let threat=null,prey=null,td=h.r+320,pd=650;
     for(const q of holes){if(q==h)continue;const d=Math.hypot(q.x-h.x,q.y-h.y);if(q.r>h.r*1.15&&d<td+q.r){threat=q;td=d}else if(h.r>q.r*1.15&&q.safe<=0&&d<pd){prey=q;pd=d}}
     if(easy){threat=prey=null;h.think=rnd(1.2,2)}
+    // no hunting in the first 20s, and a rest after each chase
+    if(h.rest>0||(map=='farm'?120:150)-time<20)prey=null;h.hunting=!!prey;if(!prey)h.chase=0;
     if(threat){h.tx=Math.max(0,Math.min(W,h.x*2-threat.x));h.ty=Math.max(0,Math.min(W,h.y*2-threat.y))}
     else if(prey){h.tx=prey.x;h.ty=prey.y}
-    else{let b=0;for(const o of items){if(o.fall||o.k=='tnt'||o.r>h.r*.85)continue;const s=o.r*o.r/(Math.hypot(o.x-h.x,o.y-h.y)+60);if(s>b){b=s;h.tx=o.x;h.ty=o.y}}}}
+    else{let b=0;for(const o of items){if(o.fall||o.k=='tnt'||o.r>h.r*.85)continue;const s=o.r*o.r/(Math.hypot(o.x-h.x,o.y-h.y)+60)*rnd(.3,1);if(s>b){b=s;h.tx=o.x;h.ty=o.y}}}}
    const d=Math.hypot(h.tx-h.x,h.ty-h.y)||1;dx=(h.tx-h.x)/d;dy=(h.ty-h.y)/d}
-  const sp=(210+Math.min(h.r,200)*.35)*(h==me?1:easy?.55:.86);h.x=Math.max(0,Math.min(W,h.x+dx*sp*dt));h.y=Math.max(0,Math.min(W,h.y+dy*sp*dt));h.safe-=dt;
+  if(h.rest>0)h.rest-=dt;if(h.hunting){h.chase=(h.chase||0)+dt;if(h.chase>3){h.hunting=false;h.chase=0;h.rest=8;h.think=0;h.tx=rnd(0,W);h.ty=rnd(0,W)}}
+  const sp=230*(h==me?1:easy?.55:.78); // size never changes speed
+  h.x=Math.max(0,Math.min(W,h.x+dx*sp*dt));h.y=Math.max(0,Math.min(W,h.y+dy*sp*dt));h.safe-=dt;
  }
  for(const o of items){
   if(o.fall){o.fall+=dt*3;o.x+=(o.by.x-o.x)*dt*8;o.y+=(o.by.y-o.y)*dt*8;continue}
@@ -193,12 +199,19 @@ function render(){
  $('pct').textContent=(100*(1-items.length/total)).toFixed(1)+'% cleared';
  $('r').textContent=[...holes].sort((a,b)=>b.score-a.score).map((q,i)=>`${i+1}. ${q.name} ${q.score}`).join('\n');
 }
-function loop(t){if(!running)return;const dt=Math.min(.05,(t-last)/1000);last=t;step(dt);render();if(running)requestAnimationFrame(loop)}
-function end(){running=false;drag=null;say('');$('lvl').style.display='none';const rank=1+holes.filter(q=>q.score>me.score).length;best=Math.max(best,me.score);try{localStorage.setItem('sh_best',best)}catch(e){}
+let raf=0;
+function loop(t){if(!running)return;const dt=Math.min(.05,(t-last)/1000);last=t;step(dt);render();if(running)raf=requestAnimationFrame(loop)}
+function end(){running=false;drag=null;$('pause').style.display='none';say('');$('lvl').style.display='none';const rank=1+holes.filter(q=>q.score>me.score).length;best=Math.max(best,me.score);try{localStorage.setItem('sh_best',best)}catch(e){}
  $('msg').textContent=`You placed #${rank} of ${holes.length}\nScore ${me.score}\nCleared ${(100*(1-items.length/total)).toFixed(1)}%\nBest ${best}`;$('menu').style.display='flex'}
-const start=m=>{map=m;reset();$('menu').style.display='none';running=true;last=performance.now();requestAnimationFrame(loop)};
+const start=m=>{map=m;reset();$('menu').style.display='none';$('pause').style.display='block';running=true;last=performance.now();raf=requestAnimationFrame(loop)};
 const setMode=e=>{easy=e;$('ez').className=e?'on':'';$('hd').className=e?'':'on';try{localStorage.setItem('sh_easy',e?'1':'0')}catch(x){}};
 $('ez').onclick=()=>setMode(true);$('hd').onclick=()=>setMode(false);setMode(easy);
+function pause(){if(!running)return;running=false;drag=null;dir={x:0,y:0};$('joy').style.display='none';$('paused').style.display='flex'}
+$('pause').onclick=pause;
+$('resume').onclick=()=>{$('paused').style.display='none';running=true;last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)};
+$('quit').onclick=()=>{$('paused').style.display='none';$('pause').style.display='none';$('lvl').style.display='none';say('');$('menu').style.display='flex'};
+// pause by itself if the app is left
+document.addEventListener?.('visibilitychange',()=>{if(document.hidden)pause()});
 $('go').onclick=()=>start('farm');$('go2').onclick=()=>start('city');$('go3').onclick=()=>start('volcano');$('go4').onclick=()=>start('savannah');
 cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)};
 cv.onpointermove=e=>{if(!drag)return;let x=(e.clientX-drag.x)/40,y=(e.clientY-drag.y)/40;const d=Math.hypot(x,y);if(d>1){x/=d;y/=d}dir={x,y}};
