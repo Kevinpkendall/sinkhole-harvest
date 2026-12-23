@@ -59,22 +59,22 @@ items=items.filter(o=>o.r<30||Math.hypot(o.x-W/2,o.y-W/2)>330);items.sort((a,b)=
 me=hole('You',W/2,W/2,'#f2a93b');holes=[me,hole('Mudge',500,500,'#d6455d'),hole('Pickle',2700,600,'#4aa3df'),hole('Biscuit',600,2600,'#a46ad1'),hole('Turnip',2650,2600,'#3fb59a')];if(easy)holes.length=3;time=map=='farm'?120:150;dir={x:0,y:0};drag=null;build()}
 // size comes only from score, so equal points always means equal size
 function setSize(h){h.r=Math.sqrt(484+h.score*(map=='city'?4.4:map=='volcano'?5:map=='savannah'?4.6:map=='space'?5.4:2.8))}
-function grow(h,r){h.score+=Math.round(r*r/20*(h==me?1:easy?.5:.8));setSize(h)}
+function grow(h,r){h.score+=Math.round(r*r/20*(h==me?1:easy?.5:.95));setSize(h)}
 function step(dt){
  const was=time;time-=dt;for(const s of[30,10])if(was>s&&time<=s)say(s+'s left','warn');if(time<=5&&time>0&&Math.ceil(time)!=Math.ceil(was))say(String(Math.ceil(time)),'warn',900);if(time<=0){time=0;end()}
  for(const h of holes){
   let dx=dir.x,dy=dir.y;
-  if(h!=me){h.think-=dt;if(h.think<=0){h.think=rnd(.6,1.1);let threat=null,prey=null,td=h.r+320,pd=650;
+  if(h!=me){h.think-=dt;if(h.think<=0){h.think=rnd(.45,.8);let threat=null,prey=null,td=h.r+320,pd=650;
     for(const q of holes){if(q==h)continue;const d=Math.hypot(q.x-h.x,q.y-h.y);if(q.r>h.r*1.15&&d<td+q.r){threat=q;td=d}else if(h.r>q.r*1.15&&q.safe<=0&&d<pd){prey=q;pd=d}}
     if(easy){threat=prey=null;h.think=rnd(1.2,2)}
     // no hunting in the first 20s, and a rest after each chase
-    if(h.rest>0||(map=='farm'?120:150)-time<20)prey=null;h.hunting=!!prey;if(!prey)h.chase=0;
+    if(h.rest>0||(map=='farm'?120:150)-time<15)prey=null;h.hunting=!!prey;if(!prey)h.chase=0;
     if(threat){h.tx=Math.max(0,Math.min(W,h.x*2-threat.x));h.ty=Math.max(0,Math.min(W,h.y*2-threat.y))}
     else if(prey){h.tx=prey.x;h.ty=prey.y}
-    else{let b=0;for(const o of items){if(o.fall||o.k=='tnt'||o.r>h.r*.85)continue;const s=o.r*o.r/(Math.hypot(o.x-h.x,o.y-h.y)+60)*rnd(.3,1);if(s>b){b=s;h.tx=o.x;h.ty=o.y}}}}
+    else{let b=0;for(const o of items){if(o.fall||o.k=='tnt'||o.r>h.r*.85)continue;const s=o.r*o.r/(Math.hypot(o.x-h.x,o.y-h.y)+60)*rnd(.5,1);if(s>b){b=s;h.tx=o.x;h.ty=o.y}}}}
    const d=Math.hypot(h.tx-h.x,h.ty-h.y)||1;dx=(h.tx-h.x)/d;dy=(h.ty-h.y)/d}
-  if(h.rest>0)h.rest-=dt;if(h.hunting){h.chase=(h.chase||0)+dt;if(h.chase>3){h.hunting=false;h.chase=0;h.rest=8;h.think=0;h.tx=rnd(0,W);h.ty=rnd(0,W)}}
-  const sp=230*(h==me?1:easy?.55:.78); // size never changes speed
+  if(h.rest>0)h.rest-=dt;if(h.hunting){h.chase=(h.chase||0)+dt;if(h.chase>4){h.hunting=false;h.chase=0;h.rest=6;h.think=0;h.tx=rnd(0,W);h.ty=rnd(0,W)}}
+  const sp=230*(h==me?1:easy?.55:.87); // size never changes speed
   h.x=Math.max(0,Math.min(W,h.x+dx*sp*dt));h.y=Math.max(0,Math.min(W,h.y+dy*sp*dt));h.safe-=dt;
  }
  for(const o of items){
