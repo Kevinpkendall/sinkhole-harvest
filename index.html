@@ -25,7 +25,7 @@ canvas{display:block;width:100%;height:100%}
 #menu{z-index:2;position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#2b1d12d9;color:#fff6dc;text-align:center;padding:24px}
 h1{font-size:34px;margin:0 0 8px}p{margin:6px 0;white-space:pre-line}
 #mode button{font-size:17px;padding:10px 28px;margin:14px 5px 0;background:#ffffff26;color:#fff6dc}#mode button.on{background:#fff6dc;color:#2b1d12}
-#go,#go2,#go3,#go4{width:200px;padding:11px 0;margin-top:10px}
+#go,#go2,#go3,#go4,#go5{width:200px;padding:9px 0;margin-top:8px}
 button{margin-top:12px;font:700 20px system-ui;padding:14px 40px;border:0;border-radius:30px;background:#f2a93b;color:#2b1d12}
 </style></head><body>
 <canvas id="c"></canvas>
@@ -36,7 +36,7 @@ Swallow small things to grow,
 then take on the giants.
 Easy: nothing can hurt you.
 Hard: rivals hunt you and traps shrink you.</p><div id="mode"><button id="ez">Easy</button><button id="hd">Hard</button></div>
-<button id="go">Farm</button><button id="go2">Downtown</button><button id="go3">Volcano</button><button id="go4">Savannah</button></div>
+<button id="go">Farm</button><button id="go2">Downtown</button><button id="go3">Volcano</button><button id="go4">Savannah</button><button id="go5">Space</button></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" crossorigin="anonymous"></script>
 <script>
 const cv=document.getElementById('c'),W=3200;
@@ -46,16 +46,17 @@ const KINDS={acorn:[7,260],shroom:[11,200],pumpkin:[17,150],sheep:[24,80],hay:[3
 const CITY={cone:[8,260],hydrant:[12,220],bench:[18,150],car:[28,120],bus:[40,60],house:[55,55],shop:[75,30],office:[105,18],tower:[140,12],tnt:[20,45]};
 const VOLC={egg:[8,240],fern:[12,200],bones:[17,150],raptor:[24,90],boulder:[32,70],palm:[46,55],crystal:[55,30],trike:[65,24],longneck:[95,11],volcano:[125,1],tnt:[20,45]};
 const SAV={ostrichegg:[8,220],tuft:[12,190],meerkat:[16,130],snake:[23,90],termite:[30,60],cheetah:[36,45],zebra:[45,34],rhino:[60,22],acacia:[68,30],giraffe:[82,12],elephant:[100,9],baobab:[130,1],tnt:[20,45]};
+const SPACE={stardust:[8,230],alien:[12,180],astronaut:[17,140],spacedog:[21,75],spacecow:[26,55],unicorn:[32,55],rover:[38,36],moon:[46,32],spacewhale:[56,18],mars:[64,12],earth:[74,10],jupiter:[88,8],saturn:[100,6],bigsun:[132,1],tnt:[20,45]};
 let map='farm',easy=false;
 try{easy=localStorage.getItem('sh_easy')=='1'}catch(e){}
 let items,holes,me,time,running=false,drag=null,dir={x:0,y:0},last=0,best=0;
 try{best=+localStorage.getItem('sh_best')||0}catch(e){}
 function hole(name,x,y,col){return{name,x,y,col,r:22,score:0,tx:x,ty:y,think:0,safe:0}}
-function reset(){items=[];const set=map=='city'?CITY:map=='volcano'?VOLC:map=='savannah'?SAV:KINDS;for(const k in set){if(easy&&k=='tnt')continue;const[r,n]=set[k];for(let i=0;i<n;i++)items.push({k,r,x:k=='volcano'||k=='baobab'?W/2:rnd(r,W-r),y:k=='volcano'||k=='baobab'?600:rnd(r,W-r),fall:0})}
+function reset(){items=[];const set=map=='city'?CITY:map=='volcano'?VOLC:map=='savannah'?SAV:map=='space'?SPACE:KINDS;for(const k in set){if(easy&&k=='tnt')continue;const[r,n]=set[k];for(let i=0;i<n;i++)items.push({k,r,x:k=='volcano'||k=='baobab'||k=='bigsun'?W/2:rnd(r,W-r),y:k=='volcano'||k=='baobab'||k=='bigsun'?600:rnd(r,W-r),fall:0})}
 items=items.filter(o=>o.r<30||Math.hypot(o.x-W/2,o.y-W/2)>330);items.sort((a,b)=>a.r-b.r);
 me=hole('You',W/2,W/2,'#f2a93b');holes=[me,hole('Mudge',500,500,'#d6455d'),hole('Pickle',2700,600,'#4aa3df'),hole('Biscuit',600,2600,'#a46ad1'),hole('Turnip',2650,2600,'#3fb59a')];if(easy)holes.length=3;time=map=='farm'?120:150;dir={x:0,y:0};drag=null;build()}
 // size comes only from score, so equal points always means equal size
-function setSize(h){h.r=Math.sqrt(484+h.score*(map=='city'?4.4:map=='volcano'?5:map=='savannah'?4.6:2.8))}
+function setSize(h){h.r=Math.sqrt(484+h.score*(map=='city'?4.4:map=='volcano'?5:map=='savannah'?4.6:map=='space'?5.4:2.8))}
 function grow(h,r){h.score+=Math.round(r*r/20*(h==me?1:easy?.5:.8));setSize(h)}
 function step(dt){
  const was=time;time-=dt;for(const s of[30,10])if(was>s&&time<=s)say(s+'s left','warn');if(time<=5&&time>0&&Math.ceil(time)!=Math.ceil(was))say(String(Math.ceil(time)),'warn',900);if(time<=0){time=0;end()}
@@ -76,6 +77,12 @@ function step(dt){
  }
  for(const o of items){
   if(o.fall){o.fall+=dt*3;o.x+=(o.by.x-o.x)*dt*8;o.y+=(o.by.y-o.y)*dt*8;continue}
+  if(o.k=='rover'){ // Mars robots drive around, turning now and then and at the edges
+   if(o.h===undefined)o.h=rnd(0,6.3);if(Math.random()<dt*.35)o.h+=rnd(-1.6,1.6);
+   o.x+=Math.cos(o.h)*70*dt;o.y+=Math.sin(o.h)*70*dt;
+   if(o.x<o.r||o.x>W-o.r){o.h=Math.PI-o.h;o.x=Math.max(o.r,Math.min(W-o.r,o.x))}
+   if(o.y<o.r||o.y>W-o.r){o.h=-o.h;o.y=Math.max(o.r,Math.min(W-o.r,o.y))}
+   o.rot=-o.h}
   for(const h of holes)if(o.r<h.r*.85&&Math.hypot(o.x-h.x,o.y-h.y)<h.r-o.r*.4){o.fall=.01;o.by=h;const before=Math.floor(level(h.r)),pts=Math.round(o.r*o.r/20);if(h==me){if(o.k=='tnt'){pop('BOOM',true);navigator.vibrate?.(60)}else pop('+'+pts)}if(o.k=='tnt'){h.score=Math.round(h.score*.8);setSize(h)}else grow(h,o.r);if(h==me&&Math.floor(level(h.r))>before)say('Size '+Math.floor(level(h.r))+'!','up',900);break}
  }
  items=items.filter(o=>o.fall<1);
@@ -122,6 +129,21 @@ const SHAPE={
  giraffe:()=>[B(1.1,.6,.55,'#f2c14e',-.2,1.25),part(new THREE.CylinderGeometry(.15,.24,1.9,7).rotateZ(-.4),'#f2c14e',.65,2.55,0),B(.6,.3,.32,'#f5cc68',1.15,3.4),...[-.14,.14].map(z=>C(.04,.04,.3,'#7a4a1c',1,3.68,z,5)),...legs(.45,.18,1.3,.16,'#dba93c'),...[[-.5,1.9],[0,1.87],[.3,1.55],[-.3,1.4]].flatMap(([x,y])=>[B(.22,.22,.6,'#9a5f22',x,y-.1,0)]),S(.12,'#9a5f22',.6,2.5,.14),S(.12,'#9a5f22',.85,2.9,.1)],
  elephant:()=>[part(new THREE.IcosahedronGeometry(.8,1).scale(1.25,1,.95),'#7f8794',-.25,1.35,0),S(.55,'#8b93a0',.8,1.65,0),...[-.62,.62].map(z=>part(new THREE.CylinderGeometry(.48,.48,.08,10).rotateX(Math.PI/2),'#6f7784',.65,1.7,z)),part(new THREE.CylinderGeometry(.19,.1,1.25,7).rotateZ(.3),'#8b93a0',1.45,1,0),...[-.24,.24].map(z=>part(new THREE.ConeGeometry(.08,.75,6).rotateZ(-1.9),'#f6efdc',1.5,1.15,z)),...legs(.55,.33,.8,.36,'#69717e')],
  baobab:()=>[C(.45,.62,2.3,'#9b7355',0,0,0,11),...[0,1,2,3,4,5].map(i=>part(new THREE.CylinderGeometry(.08,.17,1,6).rotateZ(-.95).translate(.5,0,0).rotateY(i*1.05),'#8a6448',0,2.45,0)),...[0,1,2,3,4,5].map(i=>part(new THREE.IcosahedronGeometry(.36,1).translate(.95,0,0).rotateY(i*1.05),i%2?'#557a2c':'#6a9436',0,2.85,0)),S(.45,'#6a9436',0,2.95,0)],
+ stardust:()=>[part(new THREE.OctahedronGeometry(.95).scale(1,1.3,.45),'#ffe766',0,1.1,0),part(new THREE.OctahedronGeometry(.6).rotateZ(.79),'#fff6b0',0,1.1,0)],
+ alien:()=>[S(.62,'#6fe06a',0,.65,0),S(.5,'#8af084',0,1.35,0),S(.15,'#111',.4,1.45,.22),S(.15,'#111',.4,1.45,-.22),...[-.25,.25].flatMap(z=>[C(.04,.04,.45,'#4fb04b',0,1.7,z,5),S(.13,'#ff5dd0',0,2.2,z)])],
+ astronaut:()=>[C(.42,.48,.85,'#f4f6fb',0,.45),B(.35,.8,.6,'#aab2c4',-.48,.55),S(.55,'#ffffff',0,1.7,0),S(.38,'#e9a92c',.25,1.72,0),...[-.24,.24].map(z=>B(.28,.5,.24,'#d8dce6',0,0,z)),...[-.6,.6].map(z=>B(.22,.6,.2,'#f4f6fb',.05,.65,z)),B(.06,.18,.4,'#e0483f',.45,.9)],
+ spacedog:()=>[B(1.2,.55,.55,'#b9793f',-.1,.55),S(.45,'#c98a4c',.65,1.35,0),B(.35,.22,.25,'#e8b583',1.05,1.15),S(.08,'#111',1.25,1.33,0),...[-.3,.3].map(z=>B(.18,.45,.12,'#7a4a22',.55,1.45,z)),part(new THREE.TorusGeometry(.56,.08,6,16).rotateY(Math.PI/2),'#cfefff',.65,1.35,0),B(.5,.35,.45,'#e0483f',-.15,1.1),part(new THREE.CylinderGeometry(.08,.08,.7,6).rotateZ(.8),'#b9793f',-.9,1.25,0),...legs(.42,.2,.58,.17,'#8d5a2b')],
+ spacecow:()=>[B(1.35,.75,.7,'#f7f5ee',-.15,.65),B(.4,.4,.73,'#22222a',-.35,.95),B(.35,.3,.73,'#22222a',.2,.7),B(.55,.55,.52,'#f7f5ee',.72,1.15),B(.2,.28,.45,'#f2a7b0',1.04,1.15),...[-.2,.2].map(z=>cone(.09,.3,'#e8d9a8',.7,1.7,z,5)),S(.09,'#111',1,1.6,.16),...legs(.55,.25,.68,.18,'#dcd9d0')],
+ unicorn:()=>[B(1.15,.6,.52,'#ffffff',-.15,.8),part(new THREE.CylinderGeometry(.18,.26,.85,7).rotateZ(-.5),'#ffffff',.55,1.6,0),B(.62,.34,.34,'#fdf2ff',.85,1.82),cone(.1,.85,'#ffc93c',.9,2.12,0,6),...['#ff5d8f','#ffb02e','#5ed16a','#4aa3df','#a46ad1'].map((c,i)=>S(.17,c,.6-i*.14,2.05-i*.2,0)),...['#ff5d8f','#4aa3df','#a46ad1'].map((c,i)=>S(.2,c,-.82-i*.16,1.25-i*.25,0)),...legs(.45,.18,.82,.15,'#eadcf5'),S(.06,'#111',1.08,2.06,.18)],
+ rover:()=>[B(1.45,.3,.85,'#d9dce3',0,.55),B(1.0,.06,.95,'#2b4d9b',-.25,.95),C(.07,.07,.75,'#8a8f9c',.5,.85),B(.3,.28,.5,'#e9ebf0',.55,1.55),S(.1,'#35d0ff',.73,1.7,.12),S(.1,'#35d0ff',.73,1.7,-.12),C(.02,.02,.7,'#555',-.6,.95,.25,5),S(.09,'#ff4b3a',-.6,1.7,.25),...[-.62,0,.62].flatMap(x=>[-.55,.55].map(z=>part(new THREE.CylinderGeometry(.28,.28,.22,10).rotateX(Math.PI/2),'#33353f',x,.28,z)))],
+ moon:()=>[S(1,'#cfd2da',0,1.05,0),...[[.55,1.75,.45,.26],[-.6,1.6,.5,.2],[.1,2,-.2,.18],[.75,1,.65,.18],[-.3,.8,.9,.22]].map(([x,y,z,a])=>S(a,'#9499a8',x,y,z))],
+ spacewhale:()=>[part(new THREE.IcosahedronGeometry(.8,1).scale(1.5,.9,1),'#3f8fe0',0,1,0),part(new THREE.IcosahedronGeometry(.72,1).scale(1.4,.55,.95),'#cfe8ff',.1,.7,0),part(new THREE.ConeGeometry(.35,.9,6).rotateZ(1.57),'#3f8fe0',-1.45,1.1,0),B(.3,.14,1.2,'#2f6fc0',-1.85,1.05),S(.11,'#111',.95,1.2,.55),...[-.3,0,.3].map((z,i)=>S(.12,'#aef3ff',.4,2+(i==1?.35:.1),z)),...[[-.4,1.65,.2],[.1,1.75,-.3],[-.8,1.45,-.3]].map(([x,y,z])=>S(.1,'#ffe766',x,y,z))],
+ mars:()=>[S(.95,'#d9603a',0,1,0),S(.3,'#a9401f',.55,1.5,.45),S(.22,'#a9401f',-.6,1.1,.6),S(.25,'#f4ead2',0,1.82,0),S(.2,'#a9401f',-.2,.7,.85)],
+ earth:()=>[S(.95,'#2f7fe0',0,1,0),...[[.5,1.5,.45,.42],[-.55,1.2,.55,.34],[.1,.65,.75,.3],[-.3,1.75,-.1,.3],[.75,.9,-.3,.3]].map(([x,y,z,a])=>S(a,'#4cb85a',x,y,z)),S(.26,'#ffffff',0,1.86,.1)],
+ jupiter:()=>[S(.95,'#e2b98a',0,1,0),...[[.62,.78,'#a86b45'],[1.0,.99,'#f3dcb8'],[1.42,.88,'#b9764c'],[1.7,.62,'#8f5537']].map(([y,a,c])=>C(a,a,.14,c,0,y,0,20)),S(.2,'#c2452f',.55,.9,.75)],
+ saturn:()=>[S(.72,'#ecd07e',0,1.05,0),part(new THREE.TorusGeometry(1.05,.11,4,28).rotateX(Math.PI/2).scale(1,.5,1).rotateZ(.3),'#c9a45a',0,1.05,0),part(new THREE.TorusGeometry(.88,.07,4,28).rotateX(Math.PI/2).scale(1,.5,1).rotateZ(.3),'#fff0bd',0,1.05,0)],
+ bigsun:()=>[S(.85,'#ffb51f',0,1.15,0),S(.55,'#ffe35a',0,1.55,0),...[0,1,2,3,4,5,6,7,8,9].map(i=>part(new THREE.ConeGeometry(.18,.6,5).rotateZ(-1.57).translate(1.05,0,0).rotateY(i*.628),i%2?'#ff7a1f':'#ffd23f',0,1.15,0))],
+ meteor:()=>[part(new THREE.DodecahedronGeometry(.8),'#4a3440',0,.8,0),S(.3,'#ff5a1f',.45,1.2,.35),cone(.45,1.3,'#ff7a1f',-.4,1.1,0,6),cone(.22,.9,'#ffd23f',-.4,1.5,0,6)],
  hive:()=>[S(.8,'#d9971f',0,.75,0),S(.62,'#f0b528',0,1.35,0),S(.4,'#d9971f',0,1.85,0),S(.2,'#3a2410',0,.8,.72),...[[1,1.5,0],[-.95,1.1,.3],[.2,2.3,.5],[-.3,1.9,-.7]].map(([x,y,z])=>S(.14,'#1d1a14',x,y,z))],
  volcano:()=>[C(.38,1.25,1.5,'#5a3b36',0,0,0,11),C(.4,.5,.2,'#3d2724',0,1.4,0,11),C(.3,.3,.06,'#ffb02e',0,1.6,0,11),...[0,1,2,3,4].map(i=>part(new THREE.BoxGeometry(.1,1.55,.07).rotateZ(.5).translate(.83,0,0).rotateY(i*1.26+.3),'#ff6a1f',0,.78,0)),S(.22,'#8d8791',.1,2,0),S(.3,'#a39da7',-.1,2.4,.1),S(.38,'#bab4be',.12,2.95,0)],
  lavarock:()=>[part(new THREE.DodecahedronGeometry(.9),'#2b2226',0,.8,0),S(.34,'#ff5a1f',.55,1.1,.35),S(.3,'#ffb02e',-.45,1.25,.3),S(.28,'#ff5a1f',0,.75,.8),cone(.3,.8,'#ffcf3f',0,1.4,0,6)],
@@ -160,6 +182,9 @@ function paint(){const c=document.createElement('canvas');c.width=c.height=2048;
  else if(map=='savannah'){box(0,0,W,W,'#d9b45a');const dot=(x,y,a,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,a,0,7);g.fill()};for(let i=0;i<260;i++)dot(rnd(0,W),rnd(0,W),rnd(30,140),i%3?'#cfa84c':'#e3c36c');
   for(const[x,y,a]of[[W/2,600,300],[700,2300,230],[2500,2000,280]]){if(y>700){dot(x,y,a+40,'#a9874a');dot(x,y,a,'#4ea9c9');dot(x-40,y-30,a*.6,'#66bdd8')}else dot(x,y,a,'#b98f4a')}
   g.strokeStyle='#bd8b4f';g.lineWidth=70;g.lineCap='round';g.beginPath();g.moveTo(0,1500);g.bezierCurveTo(1000,1200,2000,1900,W,1400);g.stroke();for(let i=0;i<2200;i++)box(rnd(0,W),rnd(0,W),6,16,i%2?'#b99a3c':'#ecd27c')}
+ else if(map=='space'){box(0,0,W,W,'#2a2f6e');const glow=(x,y,a,c)=>{const q=g.createRadialGradient(x,y,0,x,y,a);q.addColorStop(0,c);q.addColorStop(1,c.slice(0,7)+'00');g.fillStyle=q;g.fillRect(x-a,y-a,a*2,a*2)};
+  for(let i=0;i<60;i++)glow(rnd(0,W),rnd(0,W),rnd(150,480),['#7a3fb0aa','#2f7fc099','#b0408088','#141a45cc'][i%4]);
+  for(let i=0;i<2600;i++){g.fillStyle=i%9?'#cfd8ff':'#ffe9a8';const a=i%23?rnd(2,4):rnd(6,9);g.beginPath();g.arc(rnd(0,W),rnd(0,W),a,0,7);g.fill()}}
  else{box(0,0,W,W,'#86b257');for(let x=0;x<W;x+=400)for(let y=(x/400%2)*400;y<W;y+=800)box(x,y,400,400,'#93bf62');
   for(let y=60;y<900;y+=60)box(2100,y,900,26,'#a8854f');for(let i=0;i<2600;i++)box(rnd(0,W),rnd(0,W),7,14,i%2?'#76a04b':'#a3cc72');box(0,W/2-60,W,120,'#d2ac72');box(W/3,0,90,W,'#d2ac72')}
  return c}
@@ -168,8 +193,8 @@ function build(){
  meshes={};holeObjs=[];total=items.length;camR=22;say('');
  const tex=new THREE.CanvasTexture(paint());tex.anisotropy=8;
  ground=new THREE.Mesh(lay(new THREE.PlaneGeometry(W,W)),new THREE.MeshBasicMaterial({map:tex,depthWrite:false}));ground.position.set(W/2,0,W/2);ground.renderOrder=-4;scene.add(ground);
- const count={};for(const o of items){o.i=count[o.k]=(count[o.k]??-1)+1;o.rot=o.k=='volcano'?0:map=='volcano'||map=='savannah'?rnd(0,6.3):map=='city'?Math.floor(rnd(0,4))*Math.PI/2*(o.r<50?1:0):rnd(-.5,.5)}
- for(const k in count){const sh=k=='tnt'&&map=='volcano'?'lavarock':k=='tnt'&&map=='savannah'?'hive':k;GEO[sh]=GEO[sh]||merge(SHAPE[sh]());const m=new THREE.InstancedMesh(GEO[sh],mat,count[k]+1);m.frustumCulled=false;meshes[k]=m;scene.add(m)}
+ const count={};for(const o of items){o.i=count[o.k]=(count[o.k]??-1)+1;o.rot=o.k=='volcano'?0:map=='volcano'||map=='savannah'||map=='space'?rnd(0,6.3):map=='city'?Math.floor(rnd(0,4))*Math.PI/2*(o.r<50?1:0):rnd(-.5,.5)}
+ for(const k in count){const sh=k=='tnt'&&map=='volcano'?'lavarock':k=='tnt'&&map=='savannah'?'hive':k=='tnt'&&map=='space'?'meteor':k;GEO[sh]=GEO[sh]||merge(SHAPE[sh]());const m=new THREE.InstancedMesh(GEO[sh],mat,count[k]+1);m.frustumCulled=false;meshes[k]=m;scene.add(m)}
  shadows=new THREE.InstancedMesh(lay(new THREE.CircleGeometry(1,14)),flat(0x1a1d2e,.22),items.length);shadows.frustumCulled=false;shadows.renderOrder=-3;scene.add(shadows);
  for(const h of holes){const group=new THREE.Group(),add=(geo,m,o)=>{const x=new THREE.Mesh(lay(geo),m);x.renderOrder=o;group.add(x)};
   add(new THREE.CircleGeometry(1,40),flat(0x2a1a10),-2);add(new THREE.CircleGeometry(.8,40).translate(0,-.1,0),flat(0x07040a),-1);add(new THREE.RingGeometry(.98,1.16,48),flat(h.col),-1);
@@ -182,7 +207,7 @@ function pop(text,bad){const e=document.createElement('b');e.textContent=text;e.
 function render(){
  camR+=(me.r-camR)*.06;const d=160+camR*10,w=innerWidth,hh=innerHeight;
  cam.position.set(me.x,d,me.y+d*.55);cam.lookAt(me.x,0,me.y);cam.updateMatrixWorld();
- R3.setClearColor(map=='city'?0x22283f:map=='volcano'?0x3a1a18:map=='savannah'?0x8a6a2e:0x52733a);
+ R3.setClearColor(map=='city'?0x22283f:map=='volcano'?0x3a1a18:map=='savannah'?0x8a6a2e:map=='space'?0x0b0d26:0x52733a);
  for(const m of Object.values(meshes))for(let i=0;i<m.count;i++){dummy.scale.set(0,0,0);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix)}
  let n=0;
  for(const o of items){const f=o.fall,s=o.r*(1-f*.55);
@@ -212,7 +237,7 @@ $('resume').onclick=()=>{$('paused').style.display='none';running=true;last=perf
 $('quit').onclick=()=>{$('paused').style.display='none';$('pause').style.display='none';$('lvl').style.display='none';say('');$('menu').style.display='flex'};
 // pause by itself if the app is left
 document.addEventListener?.('visibilitychange',()=>{if(document.hidden)pause()});
-$('go').onclick=()=>start('farm');$('go2').onclick=()=>start('city');$('go3').onclick=()=>start('volcano');$('go4').onclick=()=>start('savannah');
+$('go').onclick=()=>start('farm');$('go2').onclick=()=>start('city');$('go3').onclick=()=>start('volcano');$('go4').onclick=()=>start('savannah');$('go5').onclick=()=>start('space');
 cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)};
 cv.onpointermove=e=>{if(!drag)return;let x=(e.clientX-drag.x)/40,y=(e.clientY-drag.y)/40;const d=Math.hypot(x,y);if(d>1){x/=d;y/=d}dir={x,y}};
 cv.onpointerup=cv.onpointercancel=()=>{drag=null};
