@@ -35,7 +35,8 @@ button{margin-top:12px;font:700 20px system-ui;padding:14px 40px;border:0;border
 Swallow small things to grow,
 then take on the giants.
 Easy: nothing can hurt you.
-Hard: rivals hunt you and traps shrink you.</p><div id="mode"><button id="ez">Easy</button><button id="hd">Hard</button></div>
+Hard: rivals hunt you. Avoid traps
+in red rings, they shrink you.</p><div id="mode"><button id="ez">Easy</button><button id="hd">Hard</button></div>
 <button id="go">Farm</button><button id="go2">Downtown</button><button id="go3">Volcano</button><button id="go4">Savannah</button><button id="go5">Space</button></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" crossorigin="anonymous"></script>
 <script>
@@ -47,6 +48,7 @@ const CITY={cone:[8,260],hydrant:[12,220],bench:[18,150],car:[28,120],bus:[40,60
 const VOLC={egg:[8,240],fern:[12,200],bones:[17,150],raptor:[24,90],boulder:[32,70],palm:[46,55],crystal:[55,30],trike:[65,24],longneck:[95,11],volcano:[125,1],tnt:[20,45]};
 const SAV={ostrichegg:[8,220],tuft:[12,190],meerkat:[16,130],snake:[23,90],termite:[30,60],cheetah:[36,45],zebra:[45,34],rhino:[60,22],acacia:[68,30],giraffe:[82,12],elephant:[100,9],baobab:[130,1],tnt:[20,45]};
 const SPACE={stardust:[8,230],alien:[12,180],astronaut:[17,140],spacedog:[21,75],spacecow:[26,55],unicorn:[32,55],rover:[38,36],moon:[46,32],spacewhale:[56,18],mars:[64,12],earth:[74,10],jupiter:[88,8],saturn:[100,6],bigsun:[132,1],tnt:[20,45]};
+const TRAP={farm:'Dynamite!',city:'Dynamite!',volcano:'Lava rock!',savannah:'Beehive!',space:'Meteor!'};
 let map='farm',easy=false;
 try{easy=localStorage.getItem('sh_easy')=='1'}catch(e){}
 let items,holes,me,time,running=false,drag=null,dir={x:0,y:0},last=0,best=0;
@@ -83,11 +85,11 @@ function step(dt){
    if(o.x<o.r||o.x>W-o.r){o.h=Math.PI-o.h;o.x=Math.max(o.r,Math.min(W-o.r,o.x))}
    if(o.y<o.r||o.y>W-o.r){o.h=-o.h;o.y=Math.max(o.r,Math.min(W-o.r,o.y))}
    o.rot=-o.h}
-  for(const h of holes)if(o.r<h.r*.85&&Math.hypot(o.x-h.x,o.y-h.y)<h.r-o.r*.4){o.fall=.01;o.by=h;const before=Math.floor(level(h.r)),pts=Math.round(o.r*o.r/20);if(h==me){if(o.k=='tnt'){pop('BOOM',true);navigator.vibrate?.(60)}else pop('+'+pts)}if(o.k=='tnt'){h.score=Math.round(h.score*.8);setSize(h)}else grow(h,o.r);if(h==me&&Math.floor(level(h.r))>before)say('Size '+Math.floor(level(h.r))+'!','up',900);break}
+  for(const h of holes)if(o.r<h.r*.85&&Math.hypot(o.x-h.x,o.y-h.y)<h.r-o.r*.4){o.fall=.01;o.by=h;const before=Math.floor(level(h.r)),pts=Math.round(o.r*o.r/20);if(h==me){if(o.k=='tnt'){const lost=h.score-Math.round(h.score*.8);pop('-'+lost,true);say(TRAP[map]+' -'+lost,'warn',1600);navigator.vibrate?.(200)}else pop('+'+pts)}if(o.k=='tnt'){h.score=Math.round(h.score*.8);setSize(h)}else grow(h,o.r);if(h==me&&Math.floor(level(h.r))>before)say('Size '+Math.floor(level(h.r))+'!','up',900);break}
  }
  items=items.filter(o=>o.fall<1);
  for(const a of holes)for(const b of holes)if(a!=b&&a.r>b.r*1.15&&!(easy&&b==me)&&b.safe<=0&&Math.hypot(a.x-b.x,a.y-b.y)<a.r-b.r*.5){
-  const take=Math.round(b.score*.4);a.score+=take;b.score-=take;setSize(a);setSize(b);if(b==me)say(a.name+' got you!','warn');b.x=rnd(100,W-100);b.y=rnd(100,W-100);b.safe=3;b.think=0}
+  const take=Math.round(b.score*.2);a.score+=take;b.score-=take;setSize(a);setSize(b);if(b==me)say(a.name+' got you!','warn');b.x=rnd(100,W-100);b.y=rnd(100,W-100);b.safe=3;b.think=0}
 }
 // ---- 3D view: our own low-poly shapes, one instanced mesh per kind ----
 const R3=new THREE.WebGLRenderer({canvas:cv,antialias:true});
@@ -170,7 +172,7 @@ const SHAPE={
 const mat=new THREE.MeshLambertMaterial({vertexColors:true}),GEO={},dummy=new THREE.Object3D();
 const flat=(c,o=1)=>new THREE.MeshBasicMaterial({color:c,transparent:o<1,opacity:o,depthWrite:false});
 const lay=g=>g.rotateX(-Math.PI/2);
-let total=1,meshes={},ground=null,holeObjs=[],shadows=null;
+let total=1,meshes={},ground=null,holeObjs=[],shadows=null,danger=null;
 function paint(){const c=document.createElement('canvas');c.width=c.height=2048;const g=c.getContext('2d'),s=2048/W;g.scale(s,s);
  const box=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
  if(map=='city'){box(0,0,W,W,'#b9bdc9');for(let x=200;x<W+520;x+=520)for(let y=200;y<W+520;y+=520){const bx=x-410,by=y-410;box(bx+25,by+25,360,360,(x+y)%1040?'#a9aebd':'#8fbf7a')}
@@ -189,13 +191,14 @@ function paint(){const c=document.createElement('canvas');c.width=c.height=2048;
   for(let y=60;y<900;y+=60)box(2100,y,900,26,'#a8854f');for(let i=0;i<2600;i++)box(rnd(0,W),rnd(0,W),7,14,i%2?'#76a04b':'#a3cc72');box(0,W/2-60,W,120,'#d2ac72');box(W/3,0,90,W,'#d2ac72')}
  return c}
 function build(){
- for(const m of[...Object.values(meshes),...holeObjs.map(h=>h.group),ground,shadows])if(m)scene.remove(m);
+ for(const m of[...Object.values(meshes),...holeObjs.map(h=>h.group),ground,shadows,danger])if(m)scene.remove(m);
  meshes={};holeObjs=[];total=items.length;camR=22;say('');
  const tex=new THREE.CanvasTexture(paint());tex.anisotropy=8;
  ground=new THREE.Mesh(lay(new THREE.PlaneGeometry(W,W)),new THREE.MeshBasicMaterial({map:tex,depthWrite:false}));ground.position.set(W/2,0,W/2);ground.renderOrder=-4;scene.add(ground);
  const count={};for(const o of items){o.i=count[o.k]=(count[o.k]??-1)+1;o.rot=o.k=='volcano'?0:map=='volcano'||map=='savannah'||map=='space'?rnd(0,6.3):map=='city'?Math.floor(rnd(0,4))*Math.PI/2*(o.r<50?1:0):rnd(-.5,.5)}
  for(const k in count){const sh=k=='tnt'&&map=='volcano'?'lavarock':k=='tnt'&&map=='savannah'?'hive':k=='tnt'&&map=='space'?'meteor':k;GEO[sh]=GEO[sh]||merge(SHAPE[sh]());const m=new THREE.InstancedMesh(GEO[sh],mat,count[k]+1);m.frustumCulled=false;meshes[k]=m;scene.add(m)}
  shadows=new THREE.InstancedMesh(lay(new THREE.CircleGeometry(1,14)),flat(0x1a1d2e,.22),items.length);shadows.frustumCulled=false;shadows.renderOrder=-3;scene.add(shadows);
+ danger=new THREE.InstancedMesh(lay(new THREE.RingGeometry(.72,1,32)),flat(0xff2a1f,.9),items.filter(o=>o.k=='tnt').length+1);danger.frustumCulled=false;danger.renderOrder=-2;scene.add(danger);
  for(const h of holes){const group=new THREE.Group(),add=(geo,m,o)=>{const x=new THREE.Mesh(lay(geo),m);x.renderOrder=o;group.add(x)};
   add(new THREE.CircleGeometry(1,40),flat(0x2a1a10),-2);add(new THREE.CircleGeometry(.8,40).translate(0,-.1,0),flat(0x07040a),-1);add(new THREE.RingGeometry(.98,1.16,48),flat(h.col),-1);
   scene.add(group);holeObjs.push({h,group})}
@@ -209,11 +212,12 @@ function render(){
  cam.position.set(me.x,d,me.y+d*.55);cam.lookAt(me.x,0,me.y);cam.updateMatrixWorld();
  R3.setClearColor(map=='city'?0x22283f:map=='volcano'?0x3a1a18:map=='savannah'?0x8a6a2e:map=='space'?0x0b0d26:0x52733a);
  for(const m of Object.values(meshes))for(let i=0;i<m.count;i++){dummy.scale.set(0,0,0);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix)}
- let n=0;
- for(const o of items){const f=o.fall,s=o.r*(1-f*.55);
+ let n=0,dn=0;const beat=1+.18*Math.sin(performance.now()/130);
+ for(const o of items){const f=o.fall,s=o.r*(1-f*.55)*(o.k=='tnt'?1.4:1);
+  if(o.k=='tnt'&&!f){dummy.position.set(o.x,1,o.y);dummy.rotation.set(0,0,0);dummy.scale.set(o.r*2.3*beat,1,o.r*2.3*beat);dummy.updateMatrix();danger.setMatrixAt(dn++,dummy.matrix)}
   dummy.position.set(o.x,-f*o.r*2.2,o.y);dummy.rotation.set(f*1.3,o.rot+f*3,f*.9);dummy.scale.set(s,s,s);dummy.updateMatrix();meshes[o.k].setMatrixAt(o.i,dummy.matrix);
   if(!f){dummy.position.set(o.x+o.r*.25,0,o.y-o.r*.1);dummy.rotation.set(0,0,0);dummy.scale.set(o.r*1.15,1,o.r*.95);dummy.updateMatrix();shadows.setMatrixAt(n++,dummy.matrix)}}
- shadows.count=n;shadows.instanceMatrix.needsUpdate=true;
+ danger.count=dn;danger.instanceMatrix.needsUpdate=true;shadows.count=n;shadows.instanceMatrix.needsUpdate=true;
  for(const m of Object.values(meshes))m.instanceMatrix.needsUpdate=true;
  const tags=$('tags').children;
  holeObjs.forEach(({h,group},i)=>{group.position.set(h.x,0,h.y);group.scale.set(h.r,1,h.r);v.set(h.x,0,h.y-h.r*1.2).project(cam);const t=tags[i];t.style.display=v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1?'block':'none';t.style.left=(v.x+1)*w/2+'px';t.style.top=(1-v.y)*hh/2+'px'});
