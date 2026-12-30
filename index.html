@@ -25,7 +25,7 @@ canvas{display:block;width:100%;height:100%}
 #menu{z-index:2;position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#2b1d12d9;color:#fff6dc;text-align:center;padding:24px}
 h1{font-size:34px;margin:0 0 8px}p{margin:6px 0;white-space:pre-line}
 #mode button{font-size:17px;padding:10px 28px;margin:14px 5px 0;background:#ffffff26;color:#fff6dc}#mode button.on{background:#fff6dc;color:#2b1d12}
-#go,#go2,#go3,#go4,#go5{width:200px;padding:9px 0;margin-top:8px}
+#maps{display:grid;grid-template-columns:148px 148px;gap:10px;margin-top:14px}#maps button{margin:0;padding:11px 0}#go7{grid-column:1/-1}
 button{margin-top:12px;font:700 20px system-ui;padding:14px 40px;border:0;border-radius:30px;background:#f2a93b;color:#2b1d12}
 </style></head><body>
 <canvas id="c"></canvas>
@@ -37,7 +37,7 @@ then take on the giants.
 Easy: nothing can hurt you.
 Hard: rivals hunt you. Avoid traps
 in red rings, they shrink you.</p><div id="mode"><button id="ez">Easy</button><button id="hd">Hard</button></div>
-<button id="go">Farm</button><button id="go2">Downtown</button><button id="go3">Volcano</button><button id="go4">Savannah</button><button id="go5">Space</button></div>
+<div id="maps"><button id="go">Farm</button><button id="go2">Downtown</button><button id="go3">Volcano</button><button id="go4">Savannah</button><button id="go5">Space</button><button id="go6">Christmas</button><button id="go7">Firehouse</button></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" crossorigin="anonymous"></script>
 <script>
 const cv=document.getElementById('c'),W=3200;
@@ -48,18 +48,21 @@ const CITY={cone:[8,260],hydrant:[12,220],bench:[18,150],car:[28,120],bus:[40,60
 const VOLC={egg:[8,240],fern:[12,200],bones:[17,150],raptor:[24,90],boulder:[32,70],palm:[46,55],crystal:[55,30],trike:[65,24],longneck:[95,11],volcano:[125,1],tnt:[20,45]};
 const SAV={ostrichegg:[8,220],tuft:[12,190],meerkat:[16,130],snake:[23,90],termite:[30,60],cheetah:[36,45],zebra:[45,34],rhino:[60,22],acacia:[68,30],giraffe:[82,12],elephant:[100,9],baobab:[130,1],tnt:[20,45]};
 const SPACE={stardust:[8,230],alien:[12,180],astronaut:[17,140],spacedog:[21,75],spacecow:[26,55],unicorn:[32,55],rover:[38,36],moon:[46,32],spacewhale:[56,18],mars:[64,12],earth:[74,10],jupiter:[88,8],saturn:[100,6],bigsun:[132,1],tnt:[20,45]};
-const TRAP={farm:'Dynamite!',city:'Dynamite!',volcano:'Lava rock!',savannah:'Beehive!',space:'Meteor!'};
+const TRAP={farm:'Dynamite!',city:'Dynamite!',volcano:'Lava rock!',savannah:'Beehive!',space:'Meteor!',fire:'Fire!'};
+const XMAS={fly:[8,210],bee:[11,180],wasp:[14,130],xperson:[19,130],xsnake:[24,80],xastro:[29,60],xcheetah:[36,45],xtree:[50,36],xdino:[60,15],xrocket:[72,9],xbigtree:[130,1]};
+const FIRE={helmet:[8,220],boot:[11,180],extinguisher:[14,140],hydrant:[17,100],fperson:[19,75],fighter:[21,75],dalmatian:[26,55],hosereel:[32,45],ambulance:[46,28],firetruck:[58,32],laddertruck:[76,12],station:[120,1],tnt:[20,45]};
+const BUZZ={dalmatian:45,ambulance:60,firetruck:70,rover:70,fly:65,bee:45,wasp:55};
 let map='farm',easy=false;
 try{easy=localStorage.getItem('sh_easy')=='1'}catch(e){}
 let items,holes,me,time,running=false,drag=null,dir={x:0,y:0},last=0,best=0;
 try{best=+localStorage.getItem('sh_best')||0}catch(e){}
 function hole(name,x,y,col){return{name,x,y,col,r:22,score:0,tx:x,ty:y,think:0,safe:0}}
-function reset(){items=[];const set=map=='city'?CITY:map=='volcano'?VOLC:map=='savannah'?SAV:map=='space'?SPACE:KINDS;for(const k in set){if(easy&&k=='tnt')continue;const[r,n]=set[k];for(let i=0;i<n;i++)items.push({k,r,x:k=='volcano'||k=='baobab'||k=='bigsun'?W/2:rnd(r,W-r),y:k=='volcano'||k=='baobab'||k=='bigsun'?600:rnd(r,W-r),fall:0})}
+function reset(){items=[];const set=map=='city'?CITY:map=='volcano'?VOLC:map=='savannah'?SAV:map=='space'?SPACE:map=='christmas'?XMAS:map=='fire'?FIRE:KINDS;for(const k in set){if(easy&&k=='tnt')continue;const[r,n]=set[k];for(let i=0;i<n;i++)items.push({k,r,x:k=='volcano'||k=='baobab'||k=='bigsun'||k=='xbigtree'||k=='station'?W/2:rnd(r,W-r),y:k=='volcano'||k=='baobab'||k=='bigsun'||k=='xbigtree'||k=='station'?600:rnd(r,W-r),fall:0})}
 items=items.filter(o=>o.r<30||Math.hypot(o.x-W/2,o.y-W/2)>330);items.sort((a,b)=>a.r-b.r);
 me=hole('You',W/2,W/2,'#f2a93b');holes=[me,hole('Mudge',500,500,'#d6455d'),hole('Pickle',2700,600,'#4aa3df'),hole('Biscuit',600,2600,'#a46ad1'),hole('Turnip',2650,2600,'#3fb59a')];if(easy)holes.length=3;time=map=='farm'?120:150;dir={x:0,y:0};drag=null;build()}
 // size comes only from score, so equal points always means equal size
-function setSize(h){h.r=Math.sqrt(484+h.score*(map=='city'?4.4:map=='volcano'?5:map=='savannah'?4.6:map=='space'?5.4:2.8))}
-function grow(h,r){h.score+=Math.round(r*r/20*(h==me?1:easy?.5:.95));setSize(h)}
+function setSize(h){h.r=Math.sqrt(484+h.score*(map=='city'?4.4:map=='volcano'?5:map=='savannah'?4.6:map=='space'?5.4:map=='christmas'?4.6:map=='fire'?8:2.8))}
+function grow(h,r){h.score+=Math.round(r*r/20*(h==me?1:easy?.5:(map=='christmas'?1.15:map=='fire'?.72:.95)));setSize(h)}
 function step(dt){
  const was=time;time-=dt;for(const s of[30,10])if(was>s&&time<=s)say(s+'s left','warn');if(time<=5&&time>0&&Math.ceil(time)!=Math.ceil(was))say(String(Math.ceil(time)),'warn',900);if(time<=0){time=0;end()}
  for(const h of holes){
@@ -79,9 +82,9 @@ function step(dt){
  }
  for(const o of items){
   if(o.fall){o.fall+=dt*3;o.x+=(o.by.x-o.x)*dt*8;o.y+=(o.by.y-o.y)*dt*8;continue}
-  if(o.k=='rover'){ // Mars robots drive around, turning now and then and at the edges
+  if(BUZZ[o.k]){ // rovers drive and bugs buzz around, turning now and then and at the edges
    if(o.h===undefined)o.h=rnd(0,6.3);if(Math.random()<dt*.35)o.h+=rnd(-1.6,1.6);
-   o.x+=Math.cos(o.h)*70*dt;o.y+=Math.sin(o.h)*70*dt;
+   o.x+=Math.cos(o.h)*BUZZ[o.k]*dt;o.y+=Math.sin(o.h)*BUZZ[o.k]*dt;
    if(o.x<o.r||o.x>W-o.r){o.h=Math.PI-o.h;o.x=Math.max(o.r,Math.min(W-o.r,o.x))}
    if(o.y<o.r||o.y>W-o.r){o.h=-o.h;o.y=Math.max(o.r,Math.min(W-o.r,o.y))}
    o.rot=-o.h}
@@ -109,6 +112,13 @@ function block(w,h,d,wall,roof,glass,floors){const p=[B(w,h,d,wall),B(w*1.06,h*.
  const fh=h/floors;for(let f=0;f<floors;f++){const y=f*fh+fh*.28;for(let i=-1;i<=1;i++){p.push(B(w*.2,fh*.48,.04,glass,i*w*.29,y,d/2));p.push(B(.04,fh*.48,d*.2,glass,w/2,y,i*d*.29));p.push(B(.04,fh*.48,d*.2,glass,-w/2,y,i*d*.29))}}return p}
 const legs=(x,z,h,t,c)=>[-x,x].flatMap(a=>[-z,z].map(b=>B(t,h,t,c,a,0,b)));
 const cone=(rad,h,c,x,y,z,n=7)=>part(new THREE.ConeGeometry(rad,h,n),c,x,y+h/2,z);
+const hat=(x,y,z,s)=>[C(.3*s,.3*s,.14*s,'#ffffff',x,y,z),cone(.27*s,.62*s,'#e0252f',x,y+.12*s,z,9),S(.12*s,'#ffffff',x,y+.78*s,z)];
+const xmasTree=()=>[C(.18,.22,.45,'#6b4a2b'),cone(1,1.1,'#1f7a3e',0,.4,0,9),cone(.78,1,'#23894a',0,1.05,0,9),cone(.55,.9,'#2a9a55',0,1.65,0,9),
+ ...[[.8,.65,0],[-.45,.65,.7],[-.45,.65,-.7],[.3,.7,.82],[.3,.7,-.82],[-.8,.7,0],[.55,1.35,.32],[-.5,1.35,.4],[-.1,1.35,-.65],[.62,1.35,-.2],[.38,1.95,.18],[-.35,1.95,.22],[.02,1.95,-.4]].map(([x,y,z],i)=>S(.11,['#e0252f','#ffd23f','#4aa3df'][i%3],x,y,z)),
+ part(new THREE.OctahedronGeometry(.28).scale(1,1,.5),'#ffe04a',0,2.75,0)];
+const wheels=(xs,z,rad)=>xs.flatMap(x=>[-z,z].map(a=>part(new THREE.CylinderGeometry(rad,rad,.18,10).rotateX(Math.PI/2),'#1d2030',x,rad,a)));
+const fireTruck=ladder=>[B(1.45,.6,.82,'#d8262c',-.3,.3),B(.6,.9,.86,'#e0333a',.75,.3),B(.06,.36,.74,'#bfe3f2',1.06,.75),B(1.47,.12,.84,'#f4f6fb',-.3,.55),B(.25,.14,.6,'#35d0ff',.72,1.2),...wheels([-.75,-.2,.7],.43,.25),
+ ...[-.2,.2].map(z=>part(new THREE.BoxGeometry(ladder?2.6:1.5,.07,.07).rotateZ(ladder?.22:0),'#d9dce3',ladder?.1:-.3,ladder?1.45:1.02,z)),...[0,1,2,3,4,5,6].map(i=>{const x=ladder?-1+i*.37:-.9+i*.2;return B(.06,.05,.42,'#aab2c4',x,ladder?1.45+(x-.1)*.224:1,0)}),...(ladder?[B(.45,.5,.5,'#8b9099',-.55,.9),B(.3,.25,.5,'#ffd23f',1.38,1.68)]:[part(new THREE.TorusGeometry(.2,.07,6,12),'#e9d9a0',-.55,.65,.43)])];
 const SHAPE={
  egg:()=>[part(new THREE.IcosahedronGeometry(.7,1).scale(1,1.35,1),'#f3e6c4',0,.95,0),S(.16,'#7aa35a',.45,1.2,.4),S(.12,'#7aa35a',-.5,.8,.35)],
  fern:()=>[0,1,2,3,4,5].map(i=>part(new THREE.ConeGeometry(.28,1.7,4).rotateZ(-1.05).translate(.7,0,0).rotateY(i*1.05),i%2?'#3f9a4a':'#58b552',0,.55,0)),
@@ -146,6 +156,29 @@ const SHAPE={
  saturn:()=>[S(.72,'#ecd07e',0,1.05,0),part(new THREE.TorusGeometry(1.05,.11,4,28).rotateX(Math.PI/2).scale(1,.5,1).rotateZ(.3),'#c9a45a',0,1.05,0),part(new THREE.TorusGeometry(.88,.07,4,28).rotateX(Math.PI/2).scale(1,.5,1).rotateZ(.3),'#fff0bd',0,1.05,0)],
  bigsun:()=>[S(.85,'#ffb51f',0,1.15,0),S(.55,'#ffe35a',0,1.55,0),...[0,1,2,3,4,5,6,7,8,9].map(i=>part(new THREE.ConeGeometry(.18,.6,5).rotateZ(-1.57).translate(1.05,0,0).rotateY(i*.628),i%2?'#ff7a1f':'#ffd23f',0,1.15,0))],
  meteor:()=>[part(new THREE.DodecahedronGeometry(.8),'#4a3440',0,.8,0),S(.3,'#ff5a1f',.45,1.2,.35),cone(.45,1.3,'#ff7a1f',-.4,1.1,0,6),cone(.22,.9,'#ffd23f',-.4,1.5,0,6)],
+ fly:()=>[S(.5,'#3a3f46',-.1,1,0),S(.34,'#4d535c',.5,1.1,0),...[-.18,.18].map(z=>S(.18,'#e0303a',.75,1.2,z)),...[-.55,.55].map(z=>part(new THREE.SphereGeometry(.5,8,6).scale(.8,.12,1),'#dff3ff',-.2,1.45,z)),...hat(.45,1.35,0,.6)],
+ bee:()=>[S(.55,'#ffc93c',-.15,1,0),...[-.4,0].map(x=>part(new THREE.CylinderGeometry(.55,.55,.14,10).rotateZ(Math.PI/2),'#1d1a14',x,1,0)),S(.36,'#2a2418',.55,1.1,0),...[-.4,.4].map(z=>part(new THREE.SphereGeometry(.45,8,6).scale(.75,.12,.9),'#ffffff',-.2,1.6,z)),...hat(.55,1.35,0,.7)],
+ wasp:()=>[part(new THREE.IcosahedronGeometry(.45,1).scale(1.5,.8,.8),'#ffd21f',-.65,.95,0),...[-.95,-.55].map(x=>part(new THREE.CylinderGeometry(.34,.34,.12,8).rotateZ(Math.PI/2),'#14110d',x,.95,0)),part(new THREE.ConeGeometry(.12,.45,5).rotateZ(Math.PI/2),'#14110d',-1.5,.95,0),S(.26,'#14110d',.1,1,0),S(.36,'#ffb01f',.6,1.15,0),...[-.5,.5].map(z=>part(new THREE.SphereGeometry(.55,8,6).scale(1,.1,.55),'#cfe8ff',-.15,1.45,z)),...hat(.6,1.4,0,.7)],
+ xperson:()=>[...[-.2,.2].map(z=>B(.24,.6,.24,'#2f4a7a',0,0,z)),C(.36,.46,.8,'#c8302c',0,.55),C(.47,.47,.12,'#ffffff',0,.62),...[-.55,.55].map(z=>B(.2,.62,.18,'#c8302c',0,.68,z)),S(.36,'#f0c49a',0,1.68,0),C(.3,.3,.14,'#2f8a46',0,1.3),...hat(0,1.9,0,1)],
+ xsnake:()=>[...SHAPE.snake(),part(new THREE.TorusGeometry(.19,.09,6,10).rotateX(Math.PI/2),'#e0303a',.3,.95,.04),...hat(.38,1.55,.1,.8)],
+ xastro:()=>[...SHAPE.astronaut(),C(.5,.5,.16,'#2f8a46',0,1.15),...hat(-.05,2.12,0,1.15)],
+ xcheetah:()=>[...SHAPE.cheetah(),part(new THREE.TorusGeometry(.25,.1,6,10).rotateY(Math.PI/2).rotateZ(-.6),'#2f8a46',.55,1.05,0),...hat(.75,1.48,0,.75)],
+ xdino:()=>[...SHAPE.raptor().map((q,i)=>i<5?{geo:q.geo,c:['#2f9a52','#2f9a52','#43b266','#1f7a3e','#1f7a3e'][i]}:q),part(new THREE.TorusGeometry(.26,.11,6,10).rotateY(Math.PI/2).rotateZ(-.9),'#e0303a',.58,1.35,0),...hat(.75,1.82,0,.85)],
+ xrocket:()=>[C(.5,.5,1.8,'#f4f6fb',0,.45),C(.52,.52,.3,'#c8302c',0,.8),C(.52,.52,.3,'#2f8a46',0,1.55),cone(.52,.8,'#c8302c',0,2.25,0,10),S(.22,'#7fd3ff',.45,1.35,0),...[0,1,2,3].map(i=>part(new THREE.BoxGeometry(.5,.7,.1).translate(.65,0,0).rotateY(i*Math.PI/2),'#2f8a46',0,.55,0)),cone(.3,.5,'#ffb02e',0,0,0,8),S(.16,'#ffffff',0,3.12,0)],
+ xtree:()=>xmasTree(),
+ xbigtree:()=>xmasTree(),
+ helmet:()=>[S(.75,'#d8262c',0,.55,0),C(1,1,.14,'#b81d23',0,.45),B(.5,.45,.12,'#ffd23f',.68,.75),B(.16,.2,1.0,'#a5171d',0,1.2)],
+ boot:()=>[B(1.3,.45,.6,'#2b2b31',.2,0),C(.36,.33,1.25,'#35353d',-.2,.35),C(.4,.4,.16,'#ffd23f',-.2,1.45)],
+ extinguisher:()=>[C(.5,.5,1.5,'#d8262c'),S(.5,'#d8262c',0,1.5,0),C(.14,.14,.35,'#222',0,1.9),B(.7,.12,.16,'#222',.2,2.2),C(.51,.51,.4,'#f4f6fb',0,.6),part(new THREE.TorusGeometry(.4,.08,5,10,Math.PI).rotateZ(-1.57),'#222',.45,1.6,0)],
+ fperson:()=>[...[-.2,.2].map(z=>B(.24,.65,.24,'#2f4a7a',0,0,z)),C(.36,.45,.85,'#4aa3df',0,.6),...[-.55,.55].map(z=>B(.2,.65,.18,'#4aa3df',0,.75,z)),S(.38,'#f0c49a',0,1.8,0),S(.33,'#6b4321',-.1,2.02,0),S(.07,'#111',.35,1.86,.13),S(.07,'#111',.35,1.86,-.13)],
+ fighter:()=>[...[-.21,.21].map(z=>B(.26,.6,.26,'#3b3a36',0,0,z)),C(.4,.5,.95,'#c9a86a',0,.55),C(.52,.52,.14,'#e8ff4a',0,.75),...[-.6,.6].map(z=>B(.22,.7,.2,'#c9a86a',0,.75,z)),S(.34,'#f0c49a',0,1.75,0),S(.42,'#d8262c',0,1.98,0),C(.58,.58,.09,'#b81d23',-.05,1.95),B(.1,.25,.3,'#ffd23f',.4,2.05),B(.3,.7,.5,'#e9b21f',-.55,.75)],
+ dalmatian:()=>[B(1.2,.55,.55,'#ffffff',-.1,.6),S(.42,'#ffffff',.65,1.4,0),B(.35,.24,.28,'#ffffff',1,1.2),S(.09,'#111',1.2,1.38,0),S(.08,'#111',.98,1.55,.22),S(.08,'#111',.98,1.55,-.22),...[-.34,.34].map(z=>B(.18,.5,.1,'#1d1d22',.55,1.25,z)),part(new THREE.TorusGeometry(.27,.09,6,10).rotateY(Math.PI/2).rotateZ(-.7),'#d8262c',.55,1.1,0),...[[-.5,1.12,.12],[-.15,1.15,-.15],[.2,1.1,.18],[-.35,.85,.28],[.1,.75,.28],[-.55,.8,-.28],[.25,.9,-.28],[.55,1.7,.2]].map(([x,y,z])=>S(.11,'#1d1d22',x,y,z)),part(new THREE.CylinderGeometry(.07,.09,.75,6).rotateZ(.8),'#ffffff',-.92,1.3,0),...legs(.42,.2,.62,.16,'#f2f2f2')],
+ hosereel:()=>[part(new THREE.TorusGeometry(.7,.24,8,18),'#e9d9a0',0,.98,0),part(new THREE.TorusGeometry(.35,.2,8,14),'#d6c278',0,.98,0),part(new THREE.CylinderGeometry(.16,.16,.8,8).rotateX(Math.PI/2),'#d8262c',0,.98,0),B(.2,1,.8,'#8a8f9c',-.1,0,0),C(.08,.14,.6,'#c99a14',.95,0)],
+ ambulance:()=>[B(1.35,.95,.95,'#f7f7f5',-.25,.35),B(.55,.65,.92,'#f7f7f5',.7,.35),B(.06,.3,.8,'#2b3a55',.98,.65),B(1.37,.14,.97,'#d8262c',-.25,.65),...[-.49,.49].flatMap(z=>[B(.45,.13,.03,'#d8262c',-.35,.99,z),B(.13,.45,.03,'#d8262c',-.35,.83,z)]),B(.2,.14,.6,'#35d0ff',.2,1.3),...[-.6,.6].flatMap(x=>[-.48,.48].map(z=>part(new THREE.CylinderGeometry(.25,.25,.18,10).rotateX(Math.PI/2),'#1d2030',x,.25,z)))],
+ firetruck:()=>fireTruck(false),
+ laddertruck:()=>fireTruck(true),
+ station:()=>[B(1.8,1.3,1.3,'#b5473a'),B(1.9,.14,1.4,'#6f2a22',0,1.3),B(.5,1.1,.5,'#b5473a',-.55,1.3,-.2),cone(.45,.5,'#6f2a22',-.55,2.4,-.2,4),...[-.45,.4].flatMap(x=>[B(.68,.85,.04,'#f4ead2',x,0,.66),B(.6,.05,.06,'#8b9099',x,.3,.67),B(.6,.05,.06,'#8b9099',x,.55,.67)]),B(1.2,.24,.05,'#ffd23f',0,.97,.67),S(.17,'#ffd23f',-.55,2,.08),C(.04,.04,.9,'#ddd',.6,1.4,0),B(.45,.28,.04,'#e0252f',.85,2,0)],
+ flames:()=>[cone(.75,1.6,'#ff4a1f',0,0,0,8),cone(.45,1.2,'#ffb02e',.45,0,.3,6),cone(.4,1,'#ffb02e',-.5,0,-.15,6),cone(.3,1.7,'#ffe04a',0,.2,.3,6),B(1.5,.18,.3,'#6b4a2b',0,0,0),B(.3,.18,1.5,'#5a3b22',0,0,0)],
  hive:()=>[S(.8,'#d9971f',0,.75,0),S(.62,'#f0b528',0,1.35,0),S(.4,'#d9971f',0,1.85,0),S(.2,'#3a2410',0,.8,.72),...[[1,1.5,0],[-.95,1.1,.3],[.2,2.3,.5],[-.3,1.9,-.7]].map(([x,y,z])=>S(.14,'#1d1a14',x,y,z))],
  volcano:()=>[C(.38,1.25,1.5,'#5a3b36',0,0,0,11),C(.4,.5,.2,'#3d2724',0,1.4,0,11),C(.3,.3,.06,'#ffb02e',0,1.6,0,11),...[0,1,2,3,4].map(i=>part(new THREE.BoxGeometry(.1,1.55,.07).rotateZ(.5).translate(.83,0,0).rotateY(i*1.26+.3),'#ff6a1f',0,.78,0)),S(.22,'#8d8791',.1,2,0),S(.3,'#a39da7',-.1,2.4,.1),S(.38,'#bab4be',.12,2.95,0)],
  lavarock:()=>[part(new THREE.DodecahedronGeometry(.9),'#2b2226',0,.8,0),S(.34,'#ff5a1f',.55,1.1,.35),S(.3,'#ffb02e',-.45,1.25,.3),S(.28,'#ff5a1f',0,.75,.8),cone(.3,.8,'#ffcf3f',0,1.4,0,6)],
@@ -184,6 +217,12 @@ function paint(){const c=document.createElement('canvas');c.width=c.height=2048;
  else if(map=='savannah'){box(0,0,W,W,'#d9b45a');const dot=(x,y,a,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,a,0,7);g.fill()};for(let i=0;i<260;i++)dot(rnd(0,W),rnd(0,W),rnd(30,140),i%3?'#cfa84c':'#e3c36c');
   for(const[x,y,a]of[[W/2,600,300],[700,2300,230],[2500,2000,280]]){if(y>700){dot(x,y,a+40,'#a9874a');dot(x,y,a,'#4ea9c9');dot(x-40,y-30,a*.6,'#66bdd8')}else dot(x,y,a,'#b98f4a')}
   g.strokeStyle='#bd8b4f';g.lineWidth=70;g.lineCap='round';g.beginPath();g.moveTo(0,1500);g.bezierCurveTo(1000,1200,2000,1900,W,1400);g.stroke();for(let i=0;i<2200;i++)box(rnd(0,W),rnd(0,W),6,16,i%2?'#b99a3c':'#ecd27c')}
+ else if(map=='christmas'){box(0,0,W,W,'#b4cde6');const dot=(x,y,a,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,a,0,7);g.fill()};for(let i=0;i<300;i++)dot(rnd(0,W),rnd(0,W),rnd(30,140),i%3?'#c3d9ee':'#d6e7f6');
+  for(let p=500;p<W;p+=900){box(p,0,90,W,'#d98a86');box(0,p+200,W,90,'#8fbf9d')}
+  for(let i=0;i<2600;i++)dot(rnd(0,W),rnd(0,W),rnd(3,7),'#ffffff')}
+ else if(map=='fire'){box(0,0,W,W,'#b9b3a8');for(let x=0;x<W;x+=200)box(x,0,6,W,'#aaa499');for(let y=0;y<W;y+=200)box(0,y,W,6,'#aaa499');
+  for(let p=500;p<W;p+=1000){box(p,0,150,W,'#565b69');box(0,p+150,W,150,'#565b69');for(let t=0;t<W;t+=90){box(p+72,t,8,45,'#ffd84a');box(t,p+221,45,8,'#ffd84a')}}
+  g.strokeStyle='#c0463c';g.lineWidth=26;g.strokeRect(W/2-300,330,600,540)}
  else if(map=='space'){box(0,0,W,W,'#2a2f6e');const glow=(x,y,a,c)=>{const q=g.createRadialGradient(x,y,0,x,y,a);q.addColorStop(0,c);q.addColorStop(1,c.slice(0,7)+'00');g.fillStyle=q;g.fillRect(x-a,y-a,a*2,a*2)};
   for(let i=0;i<60;i++)glow(rnd(0,W),rnd(0,W),rnd(150,480),['#7a3fb0aa','#2f7fc099','#b0408088','#141a45cc'][i%4]);
   for(let i=0;i<2600;i++){g.fillStyle=i%9?'#cfd8ff':'#ffe9a8';const a=i%23?rnd(2,4):rnd(6,9);g.beginPath();g.arc(rnd(0,W),rnd(0,W),a,0,7);g.fill()}}
@@ -195,8 +234,8 @@ function build(){
  meshes={};holeObjs=[];total=items.length;camR=22;say('');
  const tex=new THREE.CanvasTexture(paint());tex.anisotropy=8;
  ground=new THREE.Mesh(lay(new THREE.PlaneGeometry(W,W)),new THREE.MeshBasicMaterial({map:tex,depthWrite:false}));ground.position.set(W/2,0,W/2);ground.renderOrder=-4;scene.add(ground);
- const count={};for(const o of items){o.i=count[o.k]=(count[o.k]??-1)+1;o.rot=o.k=='volcano'?0:map=='volcano'||map=='savannah'||map=='space'?rnd(0,6.3):map=='city'?Math.floor(rnd(0,4))*Math.PI/2*(o.r<50?1:0):rnd(-.5,.5)}
- for(const k in count){const sh=k=='tnt'&&map=='volcano'?'lavarock':k=='tnt'&&map=='savannah'?'hive':k=='tnt'&&map=='space'?'meteor':k;GEO[sh]=GEO[sh]||merge(SHAPE[sh]());const m=new THREE.InstancedMesh(GEO[sh],mat,count[k]+1);m.frustumCulled=false;meshes[k]=m;scene.add(m)}
+ const count={};for(const o of items){o.i=count[o.k]=(count[o.k]??-1)+1;o.rot=o.k=='volcano'?0:map=='volcano'||map=='savannah'||map=='space'||map=='christmas'||map=='fire'?rnd(0,6.3):map=='city'?Math.floor(rnd(0,4))*Math.PI/2*(o.r<50?1:0):rnd(-.5,.5)}
+ for(const k in count){const sh=k=='tnt'&&map=='volcano'?'lavarock':k=='tnt'&&map=='savannah'?'hive':k=='tnt'&&map=='space'?'meteor':k=='tnt'&&map=='fire'?'flames':k;GEO[sh]=GEO[sh]||merge(SHAPE[sh]());const m=new THREE.InstancedMesh(GEO[sh],mat,count[k]+1);m.frustumCulled=false;meshes[k]=m;scene.add(m)}
  shadows=new THREE.InstancedMesh(lay(new THREE.CircleGeometry(1,14)),flat(0x1a1d2e,.22),items.length);shadows.frustumCulled=false;shadows.renderOrder=-3;scene.add(shadows);
  danger=new THREE.InstancedMesh(lay(new THREE.RingGeometry(.72,1,32)),flat(0xff2a1f,.9),items.filter(o=>o.k=='tnt').length+1);danger.frustumCulled=false;danger.renderOrder=-2;scene.add(danger);
  for(const h of holes){const group=new THREE.Group(),add=(geo,m,o)=>{const x=new THREE.Mesh(lay(geo),m);x.renderOrder=o;group.add(x)};
@@ -210,7 +249,7 @@ function pop(text,bad){const e=document.createElement('b');e.textContent=text;e.
 function render(){
  camR+=(me.r-camR)*.06;const d=160+camR*10,w=innerWidth,hh=innerHeight;
  cam.position.set(me.x,d,me.y+d*.55);cam.lookAt(me.x,0,me.y);cam.updateMatrixWorld();
- R3.setClearColor(map=='city'?0x22283f:map=='volcano'?0x3a1a18:map=='savannah'?0x8a6a2e:map=='space'?0x0b0d26:0x52733a);
+ R3.setClearColor(map=='city'?0x22283f:map=='volcano'?0x3a1a18:map=='savannah'?0x8a6a2e:map=='space'?0x0b0d26:map=='christmas'?0x5f7fa6:map=='fire'?0x5c4a46:0x52733a);
  for(const m of Object.values(meshes))for(let i=0;i<m.count;i++){dummy.scale.set(0,0,0);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix)}
  let n=0,dn=0;const beat=1+.18*Math.sin(performance.now()/130);
  for(const o of items){const f=o.fall,s=o.r*(1-f*.55)*(o.k=='tnt'?1.4:1);
@@ -241,7 +280,7 @@ $('resume').onclick=()=>{$('paused').style.display='none';running=true;last=perf
 $('quit').onclick=()=>{$('paused').style.display='none';$('pause').style.display='none';$('lvl').style.display='none';say('');$('menu').style.display='flex'};
 // pause by itself if the app is left
 document.addEventListener?.('visibilitychange',()=>{if(document.hidden)pause()});
-$('go').onclick=()=>start('farm');$('go2').onclick=()=>start('city');$('go3').onclick=()=>start('volcano');$('go4').onclick=()=>start('savannah');$('go5').onclick=()=>start('space');
+$('go').onclick=()=>start('farm');$('go2').onclick=()=>start('city');$('go3').onclick=()=>start('volcano');$('go4').onclick=()=>start('savannah');$('go5').onclick=()=>start('space');$('go6').onclick=()=>start('christmas');$('go7').onclick=()=>start('fire');
 cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)};
 cv.onpointermove=e=>{if(!drag)return;let x=(e.clientX-drag.x)/40,y=(e.clientY-drag.y)/40;const d=Math.hypot(x,y);if(d>1){x/=d;y/=d}dir={x,y}};
 cv.onpointerup=cv.onpointercancel=()=>{drag=null};
